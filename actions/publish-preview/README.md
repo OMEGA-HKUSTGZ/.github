@@ -29,7 +29,7 @@ jobs:
   preview:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         if: github.event.action != 'closed'
       # ...build into ./dist with base path /preview/site-pr-<number>/...
       - uses: OMEGA-HKUSTGZ/.github/actions/publish-preview@main

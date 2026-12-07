@@ -1,7 +1,9 @@
-// Shared OMEGA project-page behaviour: reduced-motion handling for the lead video, the
-// BibTeX copy button and a full-screen viewer for figures. This file comes from the
-// project-page template in OMEGA-HKUSTGZ/.github and is the same in every page repository;
-// page-specific scripts go in their own file.
+// Shared OMEGA project-page behaviour: reduced-motion handling for the lead video, the lab
+// menu on narrow screens, the colour scheme chosen on the lab site, the BibTeX copy button and
+// a full-screen viewer for figures. This file comes from the project-page template in
+// OMEGA-HKUSTGZ/.github and is the same in every page repository; page-specific scripts go in
+// their own file. assets/js/omega-head.js, loaded in <head>, sets data-js and data-theme
+// before the first paint.
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // A lead video may autoplay muted; respect reduced-motion preferences.
@@ -19,6 +21,42 @@ document.querySelectorAll('.table-wrap').forEach((wrap) => {
   const caption = wrap.previousElementSibling;
   if (caption?.classList.contains('table-caption')) wrap.setAttribute('aria-label', caption.textContent.trim());
 });
+
+// A light or dark choice made on the lab site in another tab applies here as well.
+window.addEventListener('storage', (event) => {
+  if (event.key !== 'omega-theme') return;
+  const root = document.documentElement;
+  if (event.newValue === 'light' || event.newValue === 'dark') root.dataset.theme = event.newValue;
+  else delete root.dataset.theme;
+});
+
+// The lab's links below 760px: the same menu button as the lab site's header. Without
+// scripting the button stays hidden and the links wrap under the wordmark instead.
+(() => {
+  const toggle = document.querySelector('.menu-toggle');
+  const nav = document.getElementById(toggle?.getAttribute('aria-controls') ?? '');
+  if (!toggle || !nav) return;
+  const set = (open) => {
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    nav.classList.toggle('is-open', open);
+  };
+  toggle.addEventListener('click', () => set(toggle.getAttribute('aria-expanded') !== 'true'));
+  nav.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => set(false)));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+      set(false);
+      toggle.focus();
+    }
+  });
+  const closeOutside = (e) => {
+    if (!nav.classList.contains('is-open')) return;
+    if (!nav.contains(e.target) && !toggle.contains(e.target)) set(false);
+  };
+  document.addEventListener('click', closeOutside);
+  document.addEventListener('focusin', closeOutside);
+  window.matchMedia('(max-width: 760px)').addEventListener('change', () => set(false));
+})();
 
 // Copy BibTeX.
 document.querySelectorAll('[data-copy]').forEach((button) => {
@@ -79,7 +117,9 @@ function initImageLightbox() {
     let activePointers = new Map();
     let dragLast = null;
     let pinchStart = null;
-    let lastFocused = null;
+    let opener = null;
+    let inerted = [];
+    let enteredFullscreen = false;
     let moved = false;
 
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -117,35 +157,85 @@ function initImageLightbox() {
         setScale(scale * factor);
     };
 
+    const isOpen = () => !lightbox.hidden;
+    // The dialog is modal: the rest of the page is inert while it is open, and Tab cycles
+    // through the dialog's own buttons.
+    const focusables = () => [closeBtn, ...controls];
+
     const openLightbox = (sourceImg) => {
-        lastFocused = document.activeElement;
+        if (isOpen()) return;
+        // Focus returns to the figure that opened the viewer, however it was opened.
+        opener = sourceImg;
         resetView();
         lightboxImg.src = sourceImg.currentSrc || sourceImg.src;
         lightboxImg.alt = sourceImg.alt || 'Expanded image';
         lightbox.hidden = false;
+        inerted = Array.from(document.body.children).filter((el) => el !== lightbox && !el.inert);
+        inerted.forEach((el) => {
+            el.inert = true;
+        });
+        document.addEventListener('keydown', onKeydown);
         requestAnimationFrame(() => {
             lightbox.classList.add('open');
             document.body.classList.add('lightbox-open');
             closeBtn.focus({ preventScroll: true });
             if (typeof lightbox.requestFullscreen === 'function' && matchMedia('(max-width: 800px), (pointer: coarse)').matches) {
-                lightbox.requestFullscreen().catch(() => {});
+                lightbox.requestFullscreen().then(() => {
+                    enteredFullscreen = true;
+                }, () => {});
             }
         });
     };
 
     const closeLightbox = () => {
+        if (!isOpen()) return;
+        document.removeEventListener('keydown', onKeydown);
         lightbox.classList.remove('open');
         document.body.classList.remove('lightbox-open');
         resetView();
-        if (document.fullscreenElement === lightbox && typeof document.exitFullscreen === 'function') {
-            document.exitFullscreen().catch(() => {});
-        }
+        enteredFullscreen = false;
         lightbox.hidden = true;
         lightboxImg.removeAttribute('src');
-        if (lastFocused && typeof lastFocused.focus === 'function') {
-            lastFocused.focus({ preventScroll: true });
+        inerted.forEach((el) => {
+            el.inert = false;
+        });
+        inerted = [];
+        const back = opener;
+        opener = null;
+        const refocus = () => {
+            if (!isOpen() && back?.isConnected) back.focus({ preventScroll: true });
+        };
+        refocus();
+        // Leaving full screen moves focus again once it settles, so focus the figure after it.
+        if (document.fullscreenElement === lightbox && typeof document.exitFullscreen === 'function') {
+            document.exitFullscreen().then(refocus, refocus);
+        } else {
+            requestAnimationFrame(refocus);
         }
     };
+
+    // Keys work wherever focus is while the viewer is open (also after a click on the image).
+    function onKeydown(e) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            closeLightbox();
+        } else if (e.key === 'Tab') {
+            const items = focusables();
+            const index = items.indexOf(document.activeElement);
+            const next = e.shiftKey
+                ? (index <= 0 ? items.length - 1 : index - 1)
+                : (index === -1 || index === items.length - 1 ? 0 : index + 1);
+            e.preventDefault();
+            items[next].focus();
+        } else if (e.key === '+' || e.key === '=') zoomBy(1.35);
+        else if (e.key === '-') zoomBy(1 / 1.35);
+        else if (e.key === '0') resetView();
+    }
+
+    // Leaving full screen (Escape, or the back gesture on a phone) closes the viewer too.
+    document.addEventListener('fullscreenchange', () => {
+        if (enteredFullscreen && document.fullscreenElement !== lightbox) closeLightbox();
+    });
 
     images.forEach((img) => {
         img.classList.add('zoomable-image');
@@ -167,13 +257,6 @@ function initImageLightbox() {
     lightboxImg.addEventListener('click', (e) => {
         e.stopPropagation();
     });
-    lightbox.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeLightbox();
-        if (e.key === '+' || e.key === '=') zoomBy(1.35);
-        if (e.key === '-') zoomBy(1 / 1.35);
-        if (e.key === '0') resetView();
-    });
-
     controls.forEach((btn) => {
         btn.addEventListener('click', (e) => {
             e.stopPropagation();

@@ -15,12 +15,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
       - run: node --test scripts/repo-shape.test.mjs
       - run: node --test templates/project-page/test.mjs
       - run: bash actions/publish-preview/test.sh
+      # Callers run these workflows and actions with deploy keys in reach: a third-party action
+      # is pinned to a full commit SHA (with its version in a comment), never to a movable tag.
+      - name: Third-party actions are pinned to a commit
+        run: |
+          unpinned=$(grep -rnE '^[[:space:]]*(-[[:space:]]*)?uses:' .github/workflows actions templates \
+            | grep -vE 'uses:[[:space:]]*(\./|OMEGA-HKUSTGZ/)' | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' || true)
+          if [ -n "$unpinned" ]; then echo "$unpinned"; echo 'Pin these to a full commit SHA.'; exit 1; fi

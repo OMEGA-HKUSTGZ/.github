@@ -65,7 +65,7 @@ test('the check rejects what would break or mislead', async (t) => {
     'a root-absolute path': [(html) => html.replace('href="../../research/"', 'href="/research/"'), /must be a relative path/],
     'a missing media file': [(html) => html.replace('assets/media/method.png', 'assets/media/nope.png'), /"assets\/media\/nope\.png" does not exist/],
     'a link to a section that is gone': [(html) => html.replace('id="demos"', 'id="videos"'), /no element has id="demos"/],
-    'a script from another site': [(html) => html.replace('src="assets/js/omega-page.js?v=1"', 'src="https://cdn.example.com/x.js"'), /loads from another site/],
+    'a script from another site': [(html) => html.replace(/src="assets\/js\/omega-page\.js\?v=\d+"/, 'src="https://cdn.example.com/x.js"'), /loads from another site/],
     'an image without alt text': [(html) => html.replace(/ alt="Example text"/, ''), /needs an alt attribute/],
     'a table outside its scroll wrapper': [(html) => html.replace('<div class="table-wrap">', '<div>'), /inside <div class="table-wrap">/],
     'a noindex official page': [(html) => html.replace('content="index, follow"', 'content="noindex"'), /must be "index, follow"/],
@@ -74,6 +74,10 @@ test('the check rejects what would break or mislead', async (t) => {
     'no paper link': [(html) => html.replace(/>Paper </, '>Preprint <'), /must start with a "Paper" link/],
     'no BibTeX': [(html) => html.replace('@misc{', 'misc{'), /must hold the BibTeX entry/],
     'a header without one of the lab site links': [(html) => html.replace(/\s*<a href="\.\.\/\.\.\/hardware\/">Platforms<\/a>/, ''), /must carry the lab site's header links, in its order: Research .*Platforms \(\.\.\/\.\.\/hardware\/\), Join/],
+    'no head script': [(html) => html.replace(/\s*<script src="assets\/js\/omega-head\.js[^"]*"><\/script>/, ''), /<head> must load <script src="assets\/js\/omega-head\.js">/],
+    'a deferred head script': [(html) => html.replace(/(<script src="assets\/js\/omega-head\.js[^"]*")>/, '$1 defer>'), /no defer or async/],
+    'no menu button': [(html) => html.replace(/<button class="menu-toggle"[\s\S]*?<\/button>/, ''), /<button class="menu-toggle" aria-controls="main-nav"/],
+    'no way to the lab site in Chinese': [(html) => html.replace(/<a class="lang-link"[^>]*>中文<\/a>/, ''), /<a class="lang-link" href="\.\.\/\.\.\/zh-CN\/projects\/#<slug>"/],
     'header links in another order': [(html) => html.replace('<a href="../../people/">People</a>', '').replace('<a href="../../join/">Join</a>', '<a href="../../join/">Join</a><a href="../../people/">People</a>'), /must carry the lab site's header links/],
   };
   for (const [name, [change, expected]] of Object.entries(cases))

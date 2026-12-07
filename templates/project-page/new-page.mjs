@@ -20,7 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), 'site');
 // The same in every page repository; a page never edits these.
-export const SHARED = ['assets/css/omega-page.css', 'assets/js/omega-page.js', 'assets/fonts', 'assets/brand', 'tools/check.mjs', 'tools/serve.mjs'];
+export const SHARED = ['assets/css/omega-page.css', 'assets/js/omega-page.js', 'assets/js/omega-head.js', 'assets/fonts', 'assets/brand', 'tools/check.mjs', 'tools/serve.mjs'];
 // What a repository has once, and a page folder inside it does not repeat.
 const REPOSITORY_ONLY = /^(\.github\/|tools\/|AGENTS\.md$|\.gitignore$)/;
 const TEXT = /\.(html|md|yml|css|mjs|js|json|txt)$/;
