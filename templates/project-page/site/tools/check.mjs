@@ -156,6 +156,22 @@ export function checkPage(root) {
   if (JSON.stringify(navLinks) !== JSON.stringify(LAB_NAV))
     fail(`index.html: <nav class="main-nav"> must carry the lab site's header links, in its order: ${LAB_NAV.map(([text, href]) => `${text} (${href})`).join(', ')}.`);
 
+  // The shared header behaviour: the head script (scripting flag and the lab site's light/dark
+  // choice, before the first paint), the menu button for narrow screens and the way to the lab
+  // site in Chinese.
+  const headEnd = all.find((tag) => tag.name === 'head' && tag.closing)?.index ?? 0;
+  const headScript = all.find((tag) => tag.name === 'script' && /^assets\/js\/omega-head\.js(\?|$)/.test(tag.attrs.src ?? ''));
+  const firstStyle = all.find((tag) => tag.name === 'link' && tag.attrs.rel === 'stylesheet');
+  if (!headScript || headScript.index > headEnd || 'defer' in headScript.attrs || 'async' in headScript.attrs || (firstStyle && headScript.index > firstStyle.index))
+    fail('index.html: <head> must load <script src="assets/js/omega-head.js"></script> (no defer or async) before the stylesheets.');
+  const navTag = all.find((tag) => tag.name === 'nav' && /\bmain-nav\b/.test(tag.attrs.class ?? ''));
+  const menuButton = all.find((tag) => tag.name === 'button' && /\bmenu-toggle\b/.test(tag.attrs.class ?? ''));
+  if (!navTag || navTag.attrs.id !== 'main-nav' || menuButton?.attrs['aria-controls'] !== 'main-nav' || menuButton?.attrs['aria-expanded'] !== 'false')
+    fail('index.html: the header needs <button class="menu-toggle" aria-controls="main-nav" aria-expanded="false"> before <nav id="main-nav" class="main-nav">, as in the template.');
+  const langLink = all.find((tag) => tag.name === 'a' && /\blang-link\b/.test(tag.attrs.class ?? ''));
+  if (!langLink || !(langLink.attrs.href ?? '').startsWith('../../zh-CN/') || langLink.attrs.lang !== 'zh-CN' || langLink.attrs.hreflang !== 'zh-CN')
+    fail('index.html: the header needs <a class="lang-link" href="../../zh-CN/projects/#<slug>" lang="zh-CN" hreflang="zh-CN">中文</a>, the way to the lab site in Chinese.');
+
   // 4. The parts every project page has.
   const count = (name) => all.filter((tag) => tag.name === name && !tag.closing).length;
   if (count('h1') !== 1) fail(`index.html: there must be exactly one <h1> (the project name); found ${count('h1')}.`);

@@ -13,7 +13,8 @@ template: <https://github.com/OMEGA-HKUSTGZ/.github/tree/main/templates/project-
 - Content: `index.html`. Media: `assets/media/`. No build step.
 - Styles and scripts only this page needs: `assets/css/page.css` and a new file in `assets/js/`.
 - Do not edit the shared files here: `assets/css/omega-page.css`, `assets/js/omega-page.js`,
-  `assets/fonts/`, `assets/brand/`, `tools/`. Change them in the template, then refresh with
+  `assets/js/omega-head.js`, `assets/fonts/`, `assets/brand/`, `tools/`. Change them in the
+  template, then refresh with
   `node <.github checkout>/templates/project-page/new-page.mjs . --update`.
 - Where each figure, number and clip comes from: `README.md`.
 

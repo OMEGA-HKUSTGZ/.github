@@ -44,7 +44,7 @@ runs:
     # No force_orphan: history is not what makes the artifact repository big, and an
     # orphan push re-uploads every file.
     - name: Publish
-      uses: peaceiris/actions-gh-pages@v4
+      uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
       with:
         deploy_key: ${{ inputs.deploy-key }}
         external_repository: ${{ inputs.external-repository }}

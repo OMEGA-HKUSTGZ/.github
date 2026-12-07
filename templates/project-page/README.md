@@ -42,10 +42,17 @@ with `tools/`, `AGENTS.md` and the workflow caller, and the lab site lists it wi
 | `assets/media/` | Figures and clips | The page |
 | `assets/css/page.css`, extra files in `assets/js/` | Anything only this page needs (UniT's point-cloud viewer is an example) | The page |
 | `README.md`, `AGENTS.md`, `.github/workflows/page.yml` | Sources, rules for agents, the few-line workflow caller | The page (lightly) |
-| `assets/css/omega-page.css`, `assets/js/omega-page.js`, `assets/fonts/`, `assets/brand/`, `tools/` | The shared look, figure viewer, check and local server | **Here only** |
+| `assets/css/omega-page.css`, `assets/js/omega-page.js`, `assets/js/omega-head.js`, `assets/fonts/`, `assets/brand/`, `tools/` | The shared look (light and dark), header menu, figure viewer, check and local server | **Here only** |
 
 In `project-pages` a page folder holds only the first three rows; `tools/`, `AGENTS.md` and
 the workflow are the repository's.
+
+The shared behaviour every page gets: a dark scheme that follows the system or the choice
+saved on the lab site; the lab links behind a menu button below 760px (wrapped under the
+wordmark when scripting is off); a figure viewer that keeps focus inside while open, closes
+on Escape and returns focus to the figure; and reduced motion for an autoplaying lead video.
+An `index.html` change in the template (the header, the head script) is not copied by
+`--update`: make the same change in each page, and the check says where one is missing.
 
 Change a shared file here, then refresh with
 `node omega-shared/templates/project-page/new-page.mjs <folder> --update`, where the folder
@@ -59,7 +66,10 @@ every page and that each folder carries its own slug. It rejects:
 - template placeholders that were not filled in;
 - a wrong or missing canonical address, title, description or link-preview image;
 - a header whose links differ from the lab site's (Research, Publications, Projects, People,
-  Platforms, Join, in that order);
+  Platforms, Join, in that order), or that lacks the menu button for narrow screens or the
+  "中文" link to the lab site in Chinese;
+- a `<head>` without `assets/js/omega-head.js` before the styles (it applies the light/dark
+  choice saved on the lab site before the first paint);
 - links and media that do not exist, root-absolute paths, and scripts, styles or media loaded
   from another site;
 - images without `alt`, `width` and `height`; tables outside their scroll wrapper;

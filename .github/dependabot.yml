@@ -1,0 +1,11 @@
+# Weekly update proposals for the third-party actions this repository pins by commit SHA
+# (the shared workflows, and the composite actions under actions/).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ['/', '/actions/*']
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
